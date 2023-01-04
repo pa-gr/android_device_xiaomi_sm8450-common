@@ -6,6 +6,5 @@
 runtime_resource_overlay {
     name: "XiaomiTaroCarrierConfigOverlay",
     aaptflags: ["--keep-raw-values"],
-    sdk_version: "current",
     device_specific: true,
 }

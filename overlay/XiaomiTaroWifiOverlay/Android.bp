@@ -5,14 +5,12 @@
 
 runtime_resource_overlay {
     name: "XiaomiTaroWifiOverlay",
-    sdk_version: "current",
     manifest: "AndroidManifest.xml",
     device_specific: true,
 }
 
 runtime_resource_overlay {
     name: "XiaomiTaroWifiMainlineOverlay",
-    sdk_version: "current",
     manifest: "AndroidManifestMainline.xml",
     device_specific: true,
 }
