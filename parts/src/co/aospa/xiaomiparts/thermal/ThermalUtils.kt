@@ -12,7 +12,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.UserHandle
 import android.provider.MediaStore
-import android.telecom.DefaultDialerManager.getDefaultDialerApplication
+import android.telecom.TelecomManager
 import androidx.annotation.StringRes
 import androidx.preference.PreferenceManager
 import co.aospa.xiaomiparts.R
@@ -27,6 +27,7 @@ private constructor(
 ) {
     private val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context)
     private val serviceIntent = Intent(context, ThermalService::class.java)
+    private val telecomManager = context.getSystemService(TelecomManager::class.java)
 
     var enabled: Boolean = sharedPrefs.getBoolean(THERMAL_ENABLED, false)
         set(value) {
@@ -118,7 +119,7 @@ private constructor(
             NAVIGATION_PACKAGES.contains(packageName) -> ThermalState.NAVIGATION
             VIDEO_CALL_PACKAGES.contains(packageName) -> ThermalState.VIDEOCALL
             BENCHMARKING_APPS.contains(packageName) -> ThermalState.BENCHMARK
-            getDefaultDialerApplication(context) == packageName -> ThermalState.DIALER
+            telecomManager?.defaultDialerPackage == packageName -> ThermalState.DIALER
             isBrowserApp(context, packageName, UserHandle.myUserId()) -> ThermalState.BROWSER
             isCameraApp(packageName) -> ThermalState.CAMERA
             else -> ThermalState.DEFAULT
