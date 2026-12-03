@@ -6,69 +6,32 @@
 
 package co.aospa.xiaomiparts.thermal
 
-import android.app.AlertDialog
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
-import co.aospa.xiaomiparts.R
-import co.aospa.xiaomiparts.utils.dlog
-import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigation.compose.rememberNavController
+import com.android.settingslib.spa.framework.compose.localNavController
+import com.android.settingslib.spa.framework.theme.SettingsTheme
 
 /** Thermal profile settings activity. */
-class ThermalSettingsActivity : CollapsingToolbarBaseActivity() {
+class ThermalSettingsActivity : ComponentActivity() {
 
-    private lateinit var thermalUtils: ThermalUtils
+    private val viewModel: ThermalViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        fragmentManager
-            .beginTransaction()
-            .replace(
-                com.android.settingslib.collapsingtoolbar.R.id.content_frame,
-                ThermalSettingsFragment(),
-                TAG
-            )
-            .commit()
-        thermalUtils = ThermalUtils.getInstance(this)
-    }
-
-    override fun onBackPressed() {
-        super.onBackPressed()
-        dlog(TAG, "onBackPressed()")
-        finish()
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu
-            .add(Menu.NONE, MENU_RESET, Menu.NONE, R.string.thermal_reset)
-            .setIcon(R.drawable.reset_wrench_24px)
-            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-        return super.onCreateOptionsMenu(menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean =
-        when (item.itemId) {
-            MENU_RESET -> {
-                confirmReset()
-                true
+        setContent {
+            SettingsTheme {
+                // Lets the SPA top bar's back arrow go through the activity's back dispatcher.
+                val navController = rememberNavController()
+                CompositionLocalProvider(navController.localNavController()) {
+                    ThermalSettingsPage(viewModel)
+                }
             }
-            else -> super.onOptionsItemSelected(item)
         }
-
-    private fun confirmReset() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.thermal_reset)
-            .setMessage(R.string.thermal_reset_message)
-            .setPositiveButton(android.R.string.yes) { _, _ ->
-                thermalUtils.resetProfiles()
-                recreate()
-            }
-            .setNegativeButton(android.R.string.no, null)
-            .show()
-    }
-
-    companion object {
-        private const val TAG = "thermal"
-        private const val MENU_RESET = 1001
     }
 }

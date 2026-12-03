@@ -14,19 +14,24 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.IBinder
+import android.os.UserHandle
 import co.aospa.xiaomiparts.utils.dlog
+import co.aospa.xiaomiparts.utils.writeLine
 
-/** Service to monitor current top (foreground) app and set thermal profile accordingly. */
+/**
+ * Monitors the top (foreground) app and writes its thermal profile to the sconfig node. While the
+ * screen is off, and once the service stops, the off config is written instead.
+ */
 class ThermalService : Service() {
 
-    private lateinit var thermalUtils: ThermalUtils
+    private lateinit var repository: ThermalSettingsRepository
 
     private var currentApp = ""
         set(value) {
             if (field == value) return
             field = value
             dlog(TAG, "Top app changed: $value")
-            setThermalProfile()
+            applyProfile()
         }
 
     private var screenOn = true
@@ -34,7 +39,7 @@ class ThermalService : Service() {
             if (field == value) return
             field = value
             dlog(TAG, "Screen state changed: $value")
-            setThermalProfile()
+            applyProfile()
         }
 
     private val taskListener =
@@ -59,18 +64,9 @@ class ThermalService : Service() {
 
     override fun onCreate() {
         dlog(TAG, "Creating service")
-        thermalUtils = ThermalUtils.getInstance(this)
         super.onCreate()
-    }
-
-    override fun onDestroy() {
-        dlog(TAG, "Destroying service")
-        unregisterReceiver(intentReceiver)
-        runCatching { ActivityTaskManager.getService().unregisterTaskStackListener(taskListener) }
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        dlog(TAG, "Starting service")
+        repository = ThermalSettingsRepository.getInstance(this)
+        // Registered once per instance: onStartCommand runs again on every startService() call.
         runCatching { ActivityTaskManager.getService().registerTaskStackListener(taskListener) }
         registerReceiver(
             intentReceiver,
@@ -79,20 +75,55 @@ class ThermalService : Service() {
                 addAction(Intent.ACTION_SCREEN_ON)
             },
         )
+    }
+
+    override fun onDestroy() {
+        dlog(TAG, "Destroying service")
+        unregisterReceiver(intentReceiver)
+        runCatching { ActivityTaskManager.getService().unregisterTaskStackListener(taskListener) }
+        writeConfig(CONFIG_OFF)
+        super.onDestroy()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        dlog(TAG, "Starting service")
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun setThermalProfile() {
-        if (screenOn) {
-            thermalUtils.setThermalProfile(currentApp)
-        } else {
-            thermalUtils.setDefaultThermalProfile()
+    private fun applyProfile() {
+        if (!screenOn) {
+            writeConfig(CONFIG_OFF)
+            return
         }
+        if (currentApp.isEmpty()) {
+            dlog(TAG, "applyProfile: no top app yet")
+            return
+        }
+        val profile = repository.profileFor(currentApp)
+        dlog(TAG, "applyProfile: $currentApp -> $profile")
+        writeConfig(profile.config)
+    }
+
+    private fun writeConfig(config: String) {
+        writeLine(THERMAL_SCONFIG, config)
     }
 
     companion object {
         private const val TAG = "ThermalService"
+        private const val THERMAL_SCONFIG = "/sys/class/thermal/thermal_message/sconfig"
+        private const val CONFIG_OFF = "20" // thermal-mgame.conf
+
+        fun startService(context: Context) {
+            context.startServiceAsUser(
+                Intent(context, ThermalService::class.java),
+                UserHandle.CURRENT,
+            )
+        }
+
+        fun stopService(context: Context) {
+            context.stopService(Intent(context, ThermalService::class.java))
+        }
     }
 }
