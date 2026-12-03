@@ -15,7 +15,8 @@ import co.aospa.xiaomiparts.display.ColorService
 import co.aospa.xiaomiparts.display.DcDimmingService
 import co.aospa.xiaomiparts.doze.PocketService
 import co.aospa.xiaomiparts.gestures.GestureUtils
-import co.aospa.xiaomiparts.thermal.ThermalUtils
+import co.aospa.xiaomiparts.thermal.ThermalService
+import co.aospa.xiaomiparts.thermal.ThermalSettingsRepository
 import co.aospa.xiaomiparts.touch.HighTouchPollingService
 import co.aospa.xiaomiparts.touch.TouchNonUiService
 import co.aospa.xiaomiparts.touch.TouchOrientationService
@@ -35,7 +36,9 @@ class BootCompletedReceiver : BroadcastReceiver() {
         TouchOrientationService.startService(context)
         TouchNonUiService.startService(context)
         HighTouchPollingService.startService(context)
-        ThermalUtils.getInstance(context).startService()
+        if (ThermalSettingsRepository.getInstance(context).enabled.value) {
+            ThermalService.startService(context)
+        }
         GestureUtils.onBootCompleted(context)
     }
 
