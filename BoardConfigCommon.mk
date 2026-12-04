@@ -1,7 +1,6 @@
 #
-# Copyright (C) 2021 The Android Open Source Project
-#           (C) 2022-2023 Paranoid Android
-#
+# SPDX-FileCopyrightText: The Android Open Source Project
+# SPDX-FileCopyrightText: Paranoid Android
 # SPDX-License-Identifier: Apache-2.0
 #
 
