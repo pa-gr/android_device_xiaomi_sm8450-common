@@ -10,35 +10,36 @@ import android.os.UserHandle
 import android.provider.Settings
 import androidx.preference.ListPreference
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragment
 import co.aospa.xiaomiparts.R
 import co.aospa.xiaomiparts.utils.dlog
+import com.android.settingslib.widget.SettingsBasePreferenceFragment
 
 /** Double tap side-fingerprint sensor, settings fragment. */
-class GestureSettingsFragment : PreferenceFragment(), Preference.OnPreferenceChangeListener {
+class GestureSettingsFragment :
+    SettingsBasePreferenceFragment(), Preference.OnPreferenceChangeListener {
 
     private val fpDoubleTapPref by lazy { findPreference<ListPreference>(KEY_FP_DOUBLE_TAP)!! }
     private val backDoubleTapPref by lazy { findPreference<ListPreference>(KEY_BACK_DOUBLE_TAP)!! }
     private val backTripleTapPref by lazy { findPreference<ListPreference>(KEY_BACK_TRIPLE_TAP)!! }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        addPreferencesFromResource(R.xml.gesture_settings)
+        setPreferencesFromResource(R.xml.gesture_settings, rootKey)
 
         fpDoubleTapPref.apply {
-            isEnabled = GestureUtils.isFpDoubleTapAvailable(activity)
+            isEnabled = GestureUtils.isFpDoubleTapAvailable(requireContext())
             onPreferenceChangeListener = this@GestureSettingsFragment
             value =
                 if (GestureUtils.isFpDoubleTapEnabled(context))
-                    GestureUtils.getFpDoubleTapAction(activity).toString()
+                    GestureUtils.getFpDoubleTapAction(requireContext()).toString()
                 else "0"
             if (!isEnabled) {
                 summary = context.getString(R.string.gesture_unavailable)
             }
         }
 
-        val isBackTapAvailable = GestureUtils.isBackTapAvailable(context)
+        val isBackTapAvailable = GestureUtils.isBackTapAvailable(requireContext())
         val backTapSummary =
-            if (isBackTapAvailable) "%s" else context.getString(R.string.gesture_unavailable)
+            if (isBackTapAvailable) "%s" else getString(R.string.gesture_unavailable)
 
         backDoubleTapPref.apply {
             isEnabled = isBackTapAvailable
@@ -58,13 +59,13 @@ class GestureSettingsFragment : PreferenceFragment(), Preference.OnPreferenceCha
                 val enabled = action > 0
                 dlog(TAG, "onPreferenceChange: action=$action")
                 Settings.System.putIntForUser(
-                    activity.contentResolver,
+                    requireContext().contentResolver,
                     GestureUtils.SETTING_KEY_FP_DOUBLE_TAP_ENABLE,
                     if (enabled) 1 else 0,
                     UserHandle.USER_CURRENT,
                 )
                 Settings.System.putIntForUser(
-                    activity.contentResolver,
+                    requireContext().contentResolver,
                     GestureUtils.SETTING_KEY_FP_DOUBLE_TAP_ACTION,
                     action,
                     UserHandle.USER_CURRENT,

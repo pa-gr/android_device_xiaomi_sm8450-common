@@ -14,7 +14,7 @@ class GestureSettingsActivity : CollapsingToolbarBaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        fragmentManager
+        supportFragmentManager
             .beginTransaction()
             .replace(R.id.content_frame, GestureSettingsFragment(), TAG)
             .commit()
